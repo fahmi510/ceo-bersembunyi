@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAHSIA KARAMEL — Animasi Drama Retro 3D 90-an</title>
+<style>
+  :root {
+    --bg: #0c0d12;
+    --panel: #151722;
+    --panel-border: #2a2f45;
+    --accent: #e5a93c;
+    --accent-dim: #9c6f1d;
+    --text: #eef1f7;
+    --muted: #98a2b8;
+    --btn: #1f2333;
+    --btn-hover: #2b3147;
+    --active: #e5a93c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #1b1e2e 0%, #090a0f 70%);
+    color: var(--text);
+    font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow-x: hidden;
+  }
+
+  .theater {
+    width: 100%;
+    max-width: 980px;
+    background: var(--panel);
+    border: 2px solid var(--panel-border);
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    overflow: hidden;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: #10121b;
+    border-bottom: 1px solid var(--panel-border);
+    font-size: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    background: #ff5555;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ff5555;
+    animation: recPulse 1.4s infinite;
+  }
+
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+  }
+
+  .scene-meta {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.5px;
+  }
+
+  /* 16:9 Stage */
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #displayCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    background: #000;
+  }
+
+  /* Optional CRT Scanlines */
+  .crt-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      ),
+      radial-gradient(ellipse at center, rgba(0,0,0,0) 58%, rgba(0,0,0,0.42) 100%);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 4;
+  }
+
+  .crt-overlay.on {
+    opacity: 1;
+  }
+
+  /* Match-cut / Fade Flash */
+  .flash-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    z-index: 6;
+  }
+
+  .fade-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    z-index: 5;
+  }
+
+  /* Scene Badge in Corner */
+  .scene-badge {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    z-index: 7;
+    background: rgba(12, 14, 24, 0.8);
+    border: 1px solid rgba(229, 169, 60, 0.55);
+    color: var(--accent);
+    padding: 4px 9px;
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+
+  /* Classic PS1 RPG Dialogue Box */
+  .dialogue-box {
+    position: absolute;
+    left: 2.5%;
+    right: 2.5%;
+    bottom: 3.5%;
+    z-index: 8;
+    background: linear-gradient(180deg, rgba(16, 22, 42, 0.91) 0%, rgba(9, 12, 24, 0.95) 100%);
+    border: 2px solid #8ea2c8;
+    box-shadow:
+      0 0 0 2px rgba(10, 12, 20, 0.9),
+      inset 0 1px 0 rgba(255,255,255,0.18),
+      0 8px 24px rgba(0,0,0,0.65);
+    border-radius: 4px;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding: 10px 12px;
+    min-height: 88px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+
+  .dialogue-box.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .portrait-frame {
+    flex: 0 0 76px;
+    height: 76px;
+    background: #14192a;
+    border: 2px solid #59698d;
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 12px rgba(0,0,0,0.7);
+  }
+
+  #portraitCanvas {
+    width: 72px;
+    height: 72px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+  }
+
+  .dialogue-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+  }
+
+  .speaker-tag {
+    display: inline-block;
+    align-self: flex-start;
+    background: #232c4d;
+    color: var(--accent);
+    border: 1px solid var(--accent-dim);
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 0.7px;
+    padding: 2px 8px;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+
+  .dialogue-text {
+    font-size: clamp(12px, 1.8vw, 16px);
+    line-height: 1.42;
+    color: #f6f8ff;
+    text-shadow: 1px 1px 0 #000;
+    min-height: 2.2em;
+  }
+
+  .dialogue-text.stage-dir {
+    color: #b7c4e0;
+    font-style: italic;
+  }
+
+  .advance-arrow {
+    position: absolute;
+    right: 2px;
+    bottom: -2px;
+    color: var(--accent);
+    font-size: 13px;
+    animation: bounceArrow 0.8s infinite;
+    display: none;
+  }
+
+  .advance-arrow.show {
+    display: block;
+  }
+
+  @keyframes bounceArrow {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
+  }
+
+  /* Initial Landing Screen Overlay */
+  .landing-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    background: radial-gradient(circle at center, rgba(16,18,30,0.52) 0%, rgba(7,8,14,0.82) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    gap: 14px;
+  }
+
+  .landing-overlay.hidden {
+    display: none;
+  }
+
+  .landing-sub {
+    color: #cfd8ec;
+    font-size: clamp(11px, 1.5vw, 13px);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 4px #000;
+  }
+
+  .landing-title {
+    font-size: clamp(26px, 5.2vw, 48px);
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: #ffd06a;
+    text-shadow:
+      0 4px 0 #6e4500,
+      0 8px 24px rgba(0,0,0,0.9);
+    line-height: 1.08;
+  }
+
+  .landing-desc {
+    max-width: 520px;
+    color: #d6ddef;
+    font-size: clamp(11px, 1.4vw, 13px);
+    line-height: 1.5;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  .start-btn {
+    margin-top: 4px;
+    padding: 13px 30px;
+    font-family: inherit;
+    font-size: clamp(14px, 1.9vw, 17px);
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #141008;
+    background: linear-gradient(180deg, #ffda79 0%, #e5a93c 65%, #c5841d 100%);
+    border: 2px solid #fff2c2;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #6e4607, 0 10px 24px rgba(0,0,0,0.7);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+
+  .start-btn:hover {
+    filter: brightness(1.08);
+  }
+
+  .start-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #6e4607;
+  }
+
+  /* Controls Bar */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 10px 12px;
+    background: #12141f;
+    border-top: 1px solid var(--panel-border);
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--text);
+    background: var(--btn);
+    border: 1px solid #353c56;
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    background: var(--btn-hover);
+    border-color: #535f87;
+  }
+
+  .btn.active {
+    background: #2f2612;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn.primary {
+    background: var(--accent);
+    border-color: #ffe094;
+    color: #161107;
+  }
+
+  .btn.primary:hover {
+    filter: brightness(1.08);
+  }
+
+  /* Interactive Scene Strip */
+  .scene-strip {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 4px;
+    padding: 8px 12px 12px;
+    background: #0f111a;
+    border-top: 1px solid #202436;
+  }
+
+  .scene-pill {
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: bold;
+    padding: 6px 4px;
+    border-radius: 4px;
+    border: 1px solid #2a3048;
+    background: #171a28;
+    color: #9ba6c2;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+
+  .scene-pill:hover {
+    background: #22273c;
+    color: #fff;
+  }
+
+  .scene-pill.active {
+    background: #2b2313;
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 8px rgba(229, 169, 60, 0.25);
+  }
+
+  .progress-bar {
+    height: 3px;
+    width: 100%;
+    background: #1e2234;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e5a93c, #ffe08a);
+    transition: width 0.2s linear;
+  }
+
+  @media (max-width: 680px) {
+    body { padding: 6px; }
+    .scene-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .dialogue-box { padding: 7px 8px; gap: 8px; min-height: 70px; }
+    .portrait-frame { flex: 0 0 54px; height: 54px; }
+    #portraitCanvas { width: 50px; height: 50px; }
+    .btn { padding: 5px 8px; font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="theater" id="theaterRoot">
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>RAHSIA KARAMEL // 3D RETRO FMV</span>
+    </div>
+    <div class="scene-meta" id="sceneMeta">Babak 1 dari 8 • Sedia</div>
+  </div>
+
+  <div class="stage-wrap" id="stageWrap">
+    <canvas id="displayCanvas" width="480" height="270"></canvas>
+    <div class="crt-overlay on" id="crtOverlay"></div>
+    <div class="fade-overlay" id="fadeOverlay"></div>
+    <div class="flash-overlay" id="flashOverlay"></div>
+
+    <div class="scene-badge" id="sceneBadge">BABAK 1: MENARA KACA</div>
+
+    <div class="dialogue-box" id="dialogueBox">
+      <div class="portrait-frame">
+        <canvas id="portraitCanvas" width="48" height="48"></canvas>
+      </div>
+      <div class="dialogue-content">
+        <div class="speaker-tag" id="speakerTag">FARAH</div>
+        <div class="dialogue-text" id="dialogueText"></div>
+        <div class="advance-arrow" id="advanceArrow">▼</div>
+      </div>
+    </div>
+
+    <div class="landing-overlay" id="landingOverlay">
+      <div class="landing-sub">Animasi Drama Retro 3D Era 90-an</div>
+      <div class="landing-title">RAHSIA<br>KARAMEL</div>
+      <div class="landing-desc">
+        CEO syarikat bernilai jutaan ringgit yang menyamar sebagai penjual puding karamel online.
+        Lengkap 8 babak + kredit + klip tambahan dalam gaya poligon rendah PS1 &amp; audio sintesis retro.
+      </div>
+      <button class="start-btn" id="startBtn">▶ MULA DRAMA</button>
+    </div>
+  </div>
+
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <button class="btn primary" id="playPauseBtn">Main</button>
+      <button class="btn" id="restartBtn">Ulang</button>
+      <button class="btn" id="prevSceneBtn">◀ Babak</button>
+      <button class="btn" id="nextSceneBtn">Babak ▶</button>
+      <button class="btn" id="nextLineBtn">Dialog ▶</button>
+    </div>
+    <div class="ctrl-group">
+      <button class="btn active" id="modeBtn">Auto-Play</button>
+      <button class="btn active" id="audioBtn">Audio BGM/SFX</button>
+      <button class="btn" id="ttsBtn">Suara TTS: OFF</button>
+      <button class="btn active" id="crtBtn">CRT: ON</button>
+      <button class="btn" id="speedBtn">1x</button>
+      <button class="btn" id="fsBtn">Skrin Penuh</button>
+    </div>
+  </div>
+
+  <div class="scene-strip" id="sceneStrip"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. INTERNAL LOW-RES PS1 BUFFER & BAYER DITHER PATTERN
+  // =========================================================================
+  const BUF_W = 480;
+  const BUF_H = 270;
+  const canvas = document.getElementById('displayCanvas');
+  canvas.width = BUF_W;
+  canvas.height = BUF_H;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const pCanvas = document.getElementById('portraitCanvas');
+  const pCtx = pCanvas.getContext('2d');
+  pCtx.imageSmoothingEnabled = false;
+
+  // Ordered 4x4 Bayer dithering overlay canvas
+  const ditherCanvas = document.createElement('canvas');
+  ditherCanvas.width = 4;
+  ditherCanvas.height = 4;
+  const dCtx = ditherCanvas.getContext('2d');
+  const bayer = [
+    0, 8, 2, 10,
+    12, 4, 14, 6,
+    3, 11, 1, 9,
+    15, 7, 13, 5
+  ];
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 4; x++) {
+      const v = bayer[y * 4 + x];
+      const alpha = (v / 16) * 0.08;
+      dCtx.fillStyle = `rgba(0,0,0,${alpha.toFixed(3)})`;
+      dCtx.fillRect(x, y, 1, 1);
+    }
+  }
+  const ditherPattern = ctx.createPattern(ditherCanvas, 'repeat');
+
+  // =========================================================================
+  // 2. COMPLETE DRAMA SCRIPT (8 SCENES + CREDITS + POST-CREDIT)
+  // =========================================================================
+  const SCENES = [
+    {
+      id: 'B1',
+      label: 'B1',
+      title: 'BABAK 1: MENARA KACA',
+      meta: 'Aras 40 • Waktu Pagi',
+      bgm: 'corporate',
+      lines: [
+        { speaker: 'ENC. RAZAK', portrait: 'razak_sweat', text: 'Cik Farah! Margin untung kita boleh naik 4% kalau kita potong semua vendor kecil. Buang saja! Bisnes tak boleh pakai perasaan.', sfx: null, dur: 4.6 },
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: '4% tu sebelum atau selepas tolak kos saman?', sfx: null, dur: 3.1 },
+        { speaker: 'ENC. RAZAK', portrait: 'razak_shock', text: 'Err... sebelum.', sfx: null, dur: 2.0 },
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Okay. Tak jadi. Sambung slide.', sfx: null, dur: 2.5 },
+        { speaker: 'ARAHAN', portrait: 'none', stage: true, text: '[Jeda 1 saat — bunyi klik tetikus komputer klasik yang janggal.]', sfx: 'click', dur: 2.1 }
+      ]
+    },
+    {
+      id: 'B2',
+      label: 'B2',
+      title: 'BABAK 2: RAHSIA DI DAPUR PANGSAPURI',
+      meta: 'Dapur Rumah • Waktu Petang',
+      bgm: 'chill',
+      flashIn: true,
+      lines: [
+        { speaker: 'FARAH (MONOLOG)', portrait: 'farah_pudding', text: 'Orang ingat jadi CEO ni glamor. Padahal separuh hari kena dengar orang dewasa bergaduh pasal carta pai.', sfx: null, dur: 4.2 },
+        { speaker: 'FARAH (MONOLOG)', portrait: 'farah_pudding', text: 'Dekat dapur lagi tenang. Gula kalau hangus, dia diam. Tak minta meeting susulan.', sfx: null, dur: 3.9 },
+        { speaker: 'ARAHAN', portrait: 'none', stage: true, text: '[Bunyi \'plop\' perlahan masa puding terkeluar dari loyang.]', sfx: 'plop', dur: 2.3 }
+      ]
+    },
+    {
+      id: 'B3',
+      label: 'B3',
+      title: 'BABAK 3: PESANAN MENGEJUT',
+      meta: 'Dapur Malam • Hujan Renyai',
+      bgm: 'rain',
+      lines: [
+        { speaker: 'FARAH', portrait: 'farah_pudding', text: 'Tiga puluh bekas ke Aras 18. Tu tingkat Razak.', sfx: 'ping', dur: 3.1 },
+        { speaker: 'FARAH', portrait: 'farah_pudding_cam', text: 'Harap bukan untuk dia. Kalau dia komen manis sangat, esok aku letak garam sikit.', sfx: null, dur: 3.8 },
+        { speaker: 'FARAH', portrait: 'farah_pudding', text: 'Tak adalah. Nanti rating jatuh.', sfx: null, dur: 2.6 }
+      ]
+    },
+    {
+      id: 'B4',
+      label: 'B4',
+      title: 'BABAK 4: PENGHANTARAN DI ARAS EKSEKUTIF',
+      meta: 'Koridor Aras 18 • Tengah Hari',
+      bgm: 'tense',
+      lines: [
+        { speaker: 'ENC. RAZAK', portrait: 'razak_angry', text: 'Oi! Jalan tengok depan boleh tak?! Bawa puding tepi jalan pun nak menyibuk aras eksekutif! Habis kotor kasut aku!', sfx: 'crash', dur: 4.8 },
+        { speaker: 'FARAH', portrait: 'farah_delivery', text: 'Kasut encik nampak okay je. Puding saya tu yang dah tak ada masa depan.', sfx: null, dur: 3.6 },
+        { speaker: 'ENC. RAZAK', portrait: 'razak_angry', text: 'Aku takkan bayar yang pecah ni! Peniaga online macam kau ni memang tak profesional!', sfx: null, dur: 3.8 },
+        { speaker: 'FARAH', portrait: 'farah_delivery', text: 'Tak apa, order ni dah bayar dalam sistem tadi. Cuma nak tanya... sudu plastik lima batang ni encik nak simpan buat kenangan, atau saya ambil balik?', sfx: null, dur: 5.2 },
+        { speaker: 'ARAHAN', portrait: 'none', stage: true, text: '[Pelabur utama di belakang Razak tahan senyum janggal.]', sfx: null, dur: 2.2 }
+      ]
+    },
+    {
+      id: 'B5',
+      label: 'B5',
+      title: 'BABAK 5: PINTU BILIK LEMBAGA',
+      meta: 'Aras 40 • 2:15 Petang',
+      bgm: 'tense',
+      lines: [
+        { speaker: 'ENC. RAZAK', portrait: 'razak_smug', text: 'Maaf Cik Farah lewat sikit. Tadi dekat bawah saya baru lepas... \'ajar\' sikit penjual puding online yang tak faham protokol bangunan.', sfx: 'thud', dur: 4.6 },
+        { speaker: 'AINA', portrait: 'aina', text: 'Oh, yang pakai bawal krim tu ya? Dia pesan tadi, kalau encik dah habis buat pembentangan... jangan lupa tekan lima bintang.', sfx: null, dur: 4.6 },
+        { speaker: 'ARAHAN', portrait: 'none', stage: true, text: '[Encik Razak kerut dahi perlahan, tak faham maksud Aina.]', sfx: null, dur: 2.2 }
+      ]
+    },
+    {
+      id: 'B6',
+      label: 'B6',
+      title: 'BABAK 6: RAHSIA TERBONGKAR',
+      meta: 'Bilik Lembaga • Klimaks',
+      bgm: 'silence',
+      lines: [
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Protokol bangunan nombor satu: jangan jalan laju sambil tengok telefon.', sfx: 'squeak_sting', dur: 4.2 },
+        { speaker: 'ENC. RAZAK', portrait: 'razak_shock', text: 'C-Cik Farah... puding tu...', sfx: null, dur: 2.6 },
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Ya, saya buat side hustle malam. Lagi senang urus gula hangus daripada urus staf yang tak baca polisi keselamatan lantai.', sfx: null, dur: 4.8 },
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Yang selamat ada dua puluh lima bekas. Lima lagi... saya tak kisah pasal duit. Saya kisah pasal tidur malam saya yang tak cukup semata-mata nak jaga karamel tu.', sfx: null, dur: 5.5 }
+      ]
+    },
+    {
+      id: 'B7',
+      label: 'B7',
+      title: 'BABAK 7: KEADILAN DAN NILAI SEBENAR',
+      meta: 'Bilik Lembaga • Petang',
+      bgm: 'hopeful',
+      lines: [
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Rakaman CCTV koridor dah dihantar ke HR. Encik Razak diberi notis siasatan dalaman. Bukan sebab puding saya pecah... tapi sebab encik jerkah pelawat depan klien.', sfx: 'slide', dur: 5.2 },
+        { speaker: 'PELABUR UTAMA', portrait: 'investor', text: 'Eh, sedap betul ni. Tak manis melampau.', sfx: null, dur: 2.8 },
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Terima kasih. Jangan lupa rate lima bintang dekat aplikasi nanti. Tulis je \'penghantar penyabar\'.', sfx: null, dur: 3.9 },
+        { speaker: 'PELABUR UTAMA', portrait: 'investor', text: 'Kalau kualiti benda sekecil ni pun awak jaga macam ni, kami tambah nilai pelaburan. Dengan satu syarat—mesyuarat suku tahun depan sediakan 30 bekas lagi.', sfx: null, dur: 5.2 },
+        { speaker: 'FARAH', portrait: 'farah_ceo', text: 'Boleh. Tapi runner tak naik aras ni dah. Encik turun ambil dekat lobi.', sfx: null, dur: 3.4 }
+      ]
+    },
+    {
+      id: 'B8',
+      label: 'B8',
+      title: 'BABAK 8: SENJA DI DAPUR KECIL',
+      meta: 'Dapur Rumah • Senja ke Malam',
+      bgm: 'chill',
+      lines: [
+        { speaker: 'FARAH (MONOLOG)', portrait: 'farah_pudding', text: 'Duit berjuta memang selesa. Tapi tak ada benda boleh kalahkan rasa tenang bila orang yang baru tengking kau... kena isi borang tunjuk sebab sebelum pukul lima.', sfx: null, dur: 5.8 }
+      ]
+    },
+    {
+      id: 'CREDITS',
+      label: 'Tamat',
+      title: 'TAMAT — RAHSIA KARAMEL',
+      meta: 'Kredit Akhir',
+      bgm: 'ending',
+      noDialogueBox: true,
+      dur: 5.2,
+      lines: []
+    },
+    {
+      id: 'BONUS',
+      label: 'Bonus',
+      title: 'KLIP TAMBAHAN (POST-CREDIT)',
+      meta: 'Dapur Malam • 3 Saat',
+      bgm: 'silence',
+      lines: [
+        { speaker: 'FARAH', portrait: 'farah_pudding_cam', text: '...Eh. Sudu plastik lima batang tadi aku tertinggal dekat lobi ke?', sfx: 'blip', dur: 3.6 }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // 3. WEB AUDIO API RETRO SYNTH ENGINE (ZERO EXTERNAL FILES)
+  // =========================================================================
+  class RetroAudio {
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.master = null;
+      this.bgmTimer = null;
+      this.currentMood = null;
+      this.step = 0;
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.28;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    setEnabled(on) {
+      this.enabled = on;
+      if (!this.master) return;
+      this.master.gain.value = on ? 0.28 : 0.0;
+    }
+
+    stopBGM() {
+      if (this.bgmTimer) {
+        clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+      this.currentMood = null;
+    }
+
+    startBGM(mood) {
+      if (mood === this.currentMood) return;
+      this.stopBGM();
+      this.currentMood = mood;
+      this.step = 0;
+      if (!this.ctx || !mood || mood === 'silence') return;
+
+      if (mood === 'ending') {
+        this.playEndingChime();
+        return;
+      }
+
+      const tempo = mood === 'tense' ? 320 : mood === 'rain' ? 680 : 540;
+      this.bgmTimer = setInterval(() => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const s = this.step++;
+
+        if (mood === 'corporate') {
+          const notes = [220, 261.63, 329.63, 392, 293.66, 329.63, 261.63, 246.94];
+          this.tone(notes[s % notes.length], 'triangle', 0.42, 0.09, now);
+          if (s % 4 === 0) this.tone(110, 'sine', 1.4, 0.12, now);
+        } else if (mood === 'chill') {
+          const chords = [[261.63, 329.63, 392], [220, 261.63, 329.63], [174.61, 220, 261.63], [196, 246.94, 293.66]];
+          const c = chords[Math.floor(s / 2) % chords.length];
+          c.forEach((f, i) => this.tone(f, 'sine', 0.8, 0.06, now + i * 0.04));
+        } else if (mood === 'rain') {
+          this.noise(0.55, 0.035, 900, now);
+          if (s % 3 === 0) this.tone([392, 329.63, 293.66][s % 3], 'sine', 0.7, 0.05, now);
+        } else if (mood === 'tense') {
+          const bass = [98, 98, 103.83, 98, 92.5, 98, 110, 98];
+          this.tone(bass[s % bass.length], 'sawtooth', 0.18, 0.06, now, 380);
+          if (s % 4 === 2) this.tone(311.13, 'triangle', 0.14, 0.03, now);
+        } else if (mood === 'hopeful') {
+          const notes = [261.63, 329.63, 392, 523.25, 440, 392, 329.63, 392];
+          this.tone(notes[s % notes.length], 'triangle', 0.48, 0.08, now);
+          if (s % 4 === 0) this.tone(130.81, 'sine', 1.3, 0.1, now);
+        }
+      }, tempo);
+    }
+
+    tone(freq, type, dur, vol, startTime, filterFreq) {
+      if (!this.ctx || !this.master) return;
+      const t = startTime || this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+
+      if (filterFreq) {
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.value = filterFreq;
+        osc.connect(flt);
+        flt.connect(gain);
+      } else {
+        osc.connect(gain);
+      }
+
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      gain.connect(this.master);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    }
+
+    noise(dur, vol, freq, startTime) {
+      if (!this.ctx || !this.master) return;
+      const t = startTime || this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const flt = this.ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = freq || 1000;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt);
+      flt.connect(gain);
+      gain.connect(this.master);
+      src.start(t);
+      src.stop(t + dur + 0.02);
+    }
+
+    playVoiceBlip(speaker) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+      let pitch = 420;
+      if (speaker.includes('RAZAK')) pitch = 210;
+      else if (speaker.includes('PELABUR')) pitch = 260;
+      else if (speaker.includes('AINA')) pitch = 380;
+      else if (speaker.includes('FARAH')) pitch = 470;
+      else return;
+      const jitter = (Math.random() - 0.5) * 40;
+      this.tone(pitch + jitter, 'square', 0.04, 0.045);
+    }
+
+    playSFX(name) {
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !name) return;
+      const now = this.ctx.currentTime;
+      if (name === 'click') {
+        this.tone(1100, 'square', 0.025, 0.14, now);
+        this.tone(720, 'square', 0.02, 0.08, now + 0.03);
+      } else if (name === 'plop') {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+        g.gain.setValueAtTime(0.22, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(g); g.connect(this.master);
+        osc.start(now); osc.stop(now + 0.18);
+      } else if (name === 'ping') {
+        this.tone(880, 'sine', 0.18, 0.14, now);
+        this.tone(1320, 'sine', 0.25, 0.12, now + 0.08);
+      } else if (name === 'crash') {
+        this.noise(0.32, 0.24, 650, now);
+        this.tone(140, 'sawtooth', 0.18, 0.16, now);
+        this.noise(0.22, 0.12, 1800, now + 0.08);
+      } else if (name === 'thud') {
+        this.tone(95, 'triangle', 0.18, 0.25, now);
+        this.noise(0.08, 0.12, 320, now);
+      } else if (name === 'squeak_sting') {
+        // Double squeaky chair
+        [0, 0.34].forEach(d => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now + d);
+          osc.frequency.linearRampToValueAtTime(760, now + d + 0.12);
+          osc.frequency.linearRampToValueAtTime(480, now + d + 0.2);
+          g.gain.setValueAtTime(0.001, now + d);
+          g.gain.linearRampToValueAtTime(0.09, now + d + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.22);
+          osc.connect(g); g.connect(this.master);
+          osc.start(now + d); osc.stop(now + d + 0.24);
+        });
+        // Dramatic PS1 hit
+        this.tone(110, 'sawtooth', 0.9, 0.22, now + 0.72, 600);
+        this.tone(164.81, 'triangle', 0.85, 0.18, now + 0.72);
+        this.tone(220, 'square', 0.5, 0.08, now + 0.72, 800);
+      } else if (name === 'slide') {
+        this.noise(0.18, 0.09, 2400, now);
+      } else if (name === 'blip') {
+        this.tone(660, 'square', 0.055, 0.12, now);
+      }
+    }
+
+    playEndingChime() {
+      if (!this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const chord = [130.81, 196.0, 261.63, 329.63, 392.0, 523.25];
+      chord.forEach((f, i) => {
+        this.tone(f, 'triangle', 3.4, 0.09, now + i * 0.07);
+        this.tone(f * 1.5, 'sine', 2.8, 0.03, now + i * 0.07);
+      });
+    }
+  }
+
+  const audio = new RetroAudio();
+
+  // =========================================================================
+  // 4. LIGHTWEIGHT SOFTWARE 3D LOW-POLY RENDERER (PS1 WOBBLE + SHADING)
+  // =========================================================================
+  class LowPoly3D {
+    constructor(w, h) {
+      this.w = w;
+      this.h = h;
+      this.faces = [];
+      this.cam = { x: 0, y: 1.8, z: 6, lx: 0, ly: 1.2, lz: 0, fov: 360 };
+      this.light = this.norm({ x: 0.45, y: 0.75, z: 0.55 });
+      this.wobble = 0.6;
+      this.time = 0;
+    }
+
+    reset() { this.faces.length = 0; }
+
+    norm(v) {
+      const l = Math.hypot(v.x, v.y, v.z) || 1;
+      return { x: v.x / l, y: v.y / l, z: v.z / l };
+    }
+
+    setCamera(x, y, z, lx, ly, lz, fov = 360) {
+      this.cam = { x, y, z, lx, ly, lz, fov };
+      const f = this.norm({ x: lx - x, y: ly - y, z: lz - z });
+      const up = { x: 0, y: 1, z: 0 };
+      let r = { x: f.y * up.z - f.z * up.y, y: f.z * up.x - f.x * up.z, z: f.x * up.y - f.y * up.x };
+      r = this.norm(r);
+      const u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x };
+      this._basis = { f, r, u };
+    }
+
+    project(v) {
+      const dx = v.x - this.cam.x;
+      const dy = v.y - this.cam.y;
+      const dz = v.z - this.cam.z;
+      const { f, r, u } = this._basis;
+      const cz = dx * f.x + dy * f.y + dz * f.z;
+      if (cz <= 0.15) return null;
+      const cx = dx * r.x + dy * r.y + dz * r.z;
+      const cy = dx * u.x + dy * u.y + dz * u.z;
+      const s = this.cam.fov / cz;
+      // Subtle PS1 integer vertex snap wobble
+      let sx = this.w * 0.5 + cx * s;
+      let sy = this.h * 0.5 - cy * s;
+      if (this.wobble > 0) {
+        sx = Math.round(sx / 1.2) * 1.2;
+        sy = Math.round(sy / 1.2) * 1.2;
+      }
+      return { x: sx, y: sy, z: cz };
+    }
+
+    shadeHex(hex, factor) {
+      const num = parseInt(hex.slice(1), 16);
+      let r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) * factor)));
+      let g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) * factor)));
+      let b = Math.min(255, Math.max(0, Math.round((num & 255) * factor)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    addPoly(verts, color, unlit = false, alpha = 1) {
+      const proj = [];
+      let zSum = 0;
+      for (let i = 0; i < verts.length; i++) {
+        const p = this.project(verts[i]);
+        if (!p) return;
+        proj.push(p);
+        zSum += p.z;
+      }
+      let fill = color;
+      if (!unlit && verts.length >= 3) {
+        const ax = verts[1].x - verts[0].x, ay = verts[1].y - verts[0].y, az = verts[1].z - verts[0].z;
+        const bx = verts[2].x - verts[0].x, by = verts[2].y - verts[0].y, bz = verts[2].z - verts[0].z;
+        const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        const dot = Math.abs((nx * this.light.x + ny * this.light.y + nz * this.light.z) / nl);
+        fill = this.shadeHex(color, 0.56 + dot * 0.52);
+      }
+      this.faces.push({ proj, z: zSum / proj.length, fill, alpha });
+    }
+
+    addBox(cx, cy, cz, sx, sy, sz, color, rotY = 0, unlit = false) {
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+      const cos = Math.cos(rotY), sin = Math.sin(rotY);
+      const t = (x, y, z) => ({
+        x: cx + x * cos - z * sin,
+        y: cy + y,
+        z: cz + x * sin + z * cos
+      });
+      const v = [
+        t(-hx, -hy, -hz), t(hx, -hy, -hz), t(hx, hy, -hz), t(-hx, hy, -hz),
+        t(-hx, -hy, hz),  t(hx, -hy, hz),  t(hx, hy, hz),  t(-hx, hy, hz)
+      ];
+      this.addPoly([v[0], v[1], v[2], v[3]], color, unlit);
+      this.addPoly([v[5], v[4], v[7], v[6]], color, unlit);
+      this.addPoly([v[4], v[0], v[3], v[7]], color, unlit);
+      this.addPoly([v[1], v[5], v[6], v[2]], color, unlit);
+      this.addPoly([v[3], v[2], v[6], v[7]], color, unlit);
+      this.addPoly([v[4], v[5], v[1], v[0]], color, unlit);
+    }
+
+    flush(c) {
+      this.faces.sort((a, b) => b.z - a.z);
+      for (let i = 0; i < this.faces.length; i++) {
+        const f = this.faces[i];
+        c.globalAlpha = f.alpha;
+        c.fillStyle = f.fill;
+        c.beginPath();
+        c.moveTo(f.proj[0].x, f.proj[0].y);
+        for (let j = 1; j < f.proj.length; j++) c.lineTo(f.proj[j].x, f.proj[j].y);
+        c.closePath();
+        c.fill();
+      }
+      c.globalAlpha = 1;
+    }
+
+    // Articulated Low-Poly Character Builder
+    addCharacter(opts) {
+      const {
+        x = 0, y = 0, z = 0, rotY = 0,
+        role = 'farah_ceo',
+        speaking = false,
+        armR = 0, armL = 0,
+        crouch = false,
+        sweat = false,
+        fogGlasses = false,
+        prop = null,
+        t = 0
+      } = opts;
+
+      const breath = Math.sin(t * 2.4 + x) * 0.02;
+      const bob = crouch ? -0.35 : breath;
+      const cos = Math.cos(rotY), sin = Math.sin(rotY);
+      const local = (lx, ly, lz) => ({
+        x: x + lx * cos - lz * sin,
+        y: y + ly + bob,
+        z: z + lx * sin + lz * cos
+      });
+
+      const skin = '#cfa07a';
+      let bodyCol = '#313746';
+      let legCol = '#232836';
+      let hijabCol = null;
+      let glasses = false;
+      let mask = false;
+      let apron = false;
+      let hairCol = '#191922';
+
+      if (role === 'farah_ceo') {
+        bodyCol = '#2d323e'; legCol = '#1f232e'; hijabCol = '#1d3260'; glasses = true;
+      } else if (role === 'farah_pudding') {
+        bodyCol = '#7c90a0'; legCol = '#393e4a'; hijabCol = '#f0e6d2'; glasses = true; apron = true;
+      } else if (role === 'farah_delivery') {
+        bodyCol = '#5c4e41'; legCol = '#353a46'; hijabCol = '#f0e6d2'; glasses = true; mask = true;
+      } else if (role === 'razak') {
+        bodyCol = '#6b7280'; legCol = '#444a57';
+      } else if (role === 'aina') {
+        bodyCol = '#8fa3b8'; legCol = '#252936'; hijabCol = '#1c1f2b';
+      } else if (role === 'investor') {
+        bodyCol = '#252833'; legCol = '#1a1c24';
+      }
+
+      // Legs
+      if (!crouch) {
+        this.addBox(...Object.values(local(-0.14, 0.42, 0)), 0.2, 0.84, 0.22, legCol, rotY);
+        this.addBox(...Object.values(local(0.14, 0.42, 0)), 0.2, 0.84, 0.22, legCol, rotY);
+      } else {
+        this.addBox(...Object.values(local(0, 0.45, 0.05)), 0.5, 0.45, 0.34, legCol, rotY);
+      }
+
+      // Torso
+      this.addBox(...Object.values(local(0, 1.12, 0)), 0.54, 0.68, 0.32, bodyCol, rotY);
+      if (apron) {
+        this.addBox(...Object.values(local(0, 1.04, 0.17)), 0.42, 0.58, 0.04, '#242933', rotY);
+      }
+      // Subtle watch for CEO Farah
+      if (role === 'farah_ceo') {
+        this.addBox(...Object.values(local(-0.34, 0.92, 0.02)), 0.12, 0.06, 0.14, '#c0cad8', rotY, true);
+      }
+
+      // Arms
+      this.addBox(...Object.values(local(-0.36, 1.12 + armL * 0.18, armL * 0.18)), 0.16, 0.56, 0.16, bodyCol, rotY);
+      this.addBox(...Object.values(local(0.36, 1.12 + armR * 0.22, armR * 0.24)), 0.16, 0.56, 0.16, bodyCol, rotY);
+
+      // Head
+      const headPos = local(0, 1.66, 0);
+      this.addBox(headPos.x, headPos.y, headPos.z, 0.34, 0.36, 0.32, skin, rotY);
+
+      // Hijab or Hair
+      if (hijabCol) {
+        this.addBox(...Object.values(local(0, 1.72, -0.02)), 0.4, 0.38, 0.38, hijabCol, rotY);
+        this.addBox(...Object.values(local(0, 1.48, 0.04)), 0.44, 0.18, 0.34, hijabCol, rotY);
+      } else {
+        this.addBox(...Object.values(local(0, 1.84, -0.02)), 0.36, 0.14, 0.34, hairCol, rotY);
+        this.addBox(...Object.values(local(0, 1.7, -0.14)), 0.36, 0.28, 0.1, hairCol, rotY);
+      }
+
+      // Eyes (blink every ~3s)
+      const blink = Math.sin(t * 1.9 + x * 2) > 0.96;
+      if (!blink) {
+        this.addBox(...Object.values(local(-0.08, 1.68, 0.165)), 0.05, 0.04, 0.02, '#111118', rotY, true);
+        this.addBox(...Object.values(local(0.08, 1.68, 0.165)), 0.05, 0.04, 0.02, '#111118', rotY, true);
+      }
+
+      // Thin Dark Square Glasses (mandatory on Farah!)
+      if (glasses) {
+        const lensCol = fogGlasses ? '#dce7ef' : '#26344a';
+        this.addBox(...Object.values(local(-0.09, 1.68, 0.18)), 0.12, 0.08, 0.02, '#121319', rotY, true);
+        this.addBox(...Object.values(local(0.09, 1.68, 0.18)), 0.12, 0.08, 0.02, '#121319', rotY, true);
+        this.addBox(...Object.values(local(-0.09, 1.68, 0.186)), 0.09, 0.05, 0.01, lensCol, rotY, true);
+        this.addBox(...Object.values(local(0.09, 1.68, 0.186)), 0.09, 0.05, 0.01, lensCol, rotY, true);
+        this.addBox(...Object.values(local(0, 1.69, 0.182)), 0.06, 0.02, 0.02, '#121319', rotY, true);
+      }
+
+      // Half face mask for delivery scene
+      if (mask) {
+        this.addBox(...Object.values(local(0, 1.56, 0.175)), 0.28, 0.13, 0.03, '#d7e7f4', rotY, true);
+      } else if (speaking && Math.sin(t * 22) > 0) {
+        // Lip-sync mouth flap
+        this.addBox(...Object.values(local(0, 1.56, 0.17)), 0.09, 0.05, 0.02, '#5a2323', rotY, true);
+      }
+
+      // Props
+      if (prop === 'box') {
+        this.addBox(...Object.values(local(0, 1.05, 0.42)), 0.56, 0.34, 0.4, '#c79a63', rotY);
+      } else if (prop === 'folder') {
+        this.addBox(...Object.values(local(0.36, 1.08, 0.26)), 0.08, 0.34, 0.28, '#28457a', rotY);
+      } else if (prop === 'envelope') {
+        this.addBox(...Object.values(local(0.28, 1.02, 0.3)), 0.26, 0.04, 0.18, '#f0f2f7', rotY, true);
+      } else if (prop === 'pudding') {
+        this.addBox(...Object.values(local(0.28, 1.05, 0.34)), 0.2, 0.11, 0.2, '#e5a030', rotY, true);
+      }
+
+      // Retro pixel sweat drops for Razak
+      if (sweat) {
+        const dropY = 1.72 - ((t * 0.9) % 0.22);
+        this.addBox(...Object.values(local(0.22, dropY, 0.15)), 0.05, 0.08, 0.05, '#59c9ff', rotY, true);
+      }
+    }
+  }
+
+  const r3d = new LowPoly3D(BUF_W, BUF_H);
+
+  // =========================================================================
+  // 5. LIVE LOW-POLY BUST PORTRAIT RENDERER (DIALOGUE BOX)
+  // =========================================================================
+  function drawPortrait(type, speaking, t) {
+    pCtx.clearRect(0, 0, 48, 48);
+    if (!type || type === 'none') {
+      pCtx.fillStyle = '#182038';
+      pCtx.fillRect(0, 0, 48, 48);
+      pCtx.fillStyle = '#e5a93c';
+      pCtx.font = 'bold 20px monospace';
+      pCtx.textAlign = 'center';
+      pCtx.fillText('★', 24, 31);
+      return;
+    }
+
+    // Background gradient
+    const bg = pCtx.createLinearGradient(0, 0, 0, 48);
+    bg.addColorStop(0, type.includes('razak') ? '#2c2233' : '#1b2642');
+    bg.addColorStop(1, '#0e1320');
+    pCtx.fillStyle = bg;
+    pCtx.fillRect(0, 0, 48, 48);
+
+    const isFarah = type.startsWith('farah');
+    const isCEO = type === 'farah_ceo';
+    const isDeliv = type === 'farah_delivery';
+    const isRazak = type.startsWith('razak');
+    const isAina = type === 'aina';
+
+    // Shoulders
+    pCtx.fillStyle = isCEO ? '#2d323e' : isDeliv ? '#5c4e41' : isFarah ? '#7c90a0' : isRazak ? '#6b7280' : isAina ? '#8fa3b8' : '#252833';
+    pCtx.fillRect(6, 36, 36, 12);
+    if (type === 'farah_pudding' || type === 'farah_pudding_cam') {
+      pCtx.fillStyle = '#242933';
+      pCtx.fillRect(14, 38, 20, 10);
+    }
+
+    // Hijab back
+    if (isFarah || isAina) {
+      pCtx.fillStyle = isCEO ? '#1d3260' : isAina ? '#1c1f2b' : '#f0e6d2';
+      pCtx.fillRect(10, 6, 28, 34);
+    }
+
+    // Face
+    pCtx.fillStyle = isRazak && type === 'razak_shock' ? '#c9b7ab' : '#cfa07a';
+    pCtx.fillRect(15, 11, 18, 21);
+
+    // Hair for males
+    if (!isFarah && !isAina) {
+      pCtx.fillStyle = '#181822';
+      pCtx.fillRect(14, 7, 20, 7);
+    }
+
+    // Eyes
+    const blink = Math.sin(t * 2.2) > 0.96;
+    pCtx.fillStyle = '#111118';
+    if (!blink) {
+      pCtx.fillRect(18, 18, 4, 3);
+      pCtx.fillRect(26, 18, 4, 3);
+    } else {
+      pCtx.fillRect(18, 20, 4, 1);
+      pCtx.fillRect(26, 20, 4, 1);
+    }
+
+    // Glasses (Farah MUST wear thin dark square glasses!)
+    if (isFarah) {
+      pCtx.strokeStyle = '#111218';
+      pCtx.lineWidth = 2;
+      pCtx.strokeRect(16, 16, 7, 6);
+      pCtx.strokeRect(25, 16, 7, 6);
+      pCtx.fillStyle = '#111218';
+      pCtx.fillRect(23, 18, 2, 1);
+      if (type === 'farah_pudding') {
+        pCtx.fillStyle = 'rgba(235,245,255,0.45)';
+        pCtx.fillRect(17, 17, 5, 4);
+        pCtx.fillRect(26, 17, 5, 4);
+      }
+    }
+
+    // Mask on delivery
+    if (isDeliv) {
+      pCtx.fillStyle = '#d7e7f4';
+      pCtx.fillRect(16, 23, 16, 8);
+    } else {
+      // Mouth
+      if (speaking && Math.sin(t * 20) > 0) {
+        pCtx.fillStyle = '#5a2323';
+        pCtx.fillRect(21, 26, 6, 4);
+      } else {
+        pCtx.fillStyle = '#5a2b28';
+        pCtx.fillRect(21, 27, 6, 2);
+      }
+    }
+
+    // Sweat drops for Razak
+    if (type === 'razak_sweat' || type === 'razak_shock') {
+      const sy = 14 + Math.floor((t * 14) % 8);
+      pCtx.fillStyle = '#59c9ff';
+      pCtx.fillRect(32, sy, 3, 5);
+      pCtx.fillRect(12, sy + 2, 2, 4);
+    }
+  }
+
+  // =========================================================================
+  // 6. ENVIRONMENT & SCENE RENDERERS
+  // =========================================================================
+  function drawSky(top, mid, bot) {
+    const g = ctx.createLinearGradient(0, 0, 0, BUF_H);
+    g.addColorStop(0, top);
+    g.addColorStop(0.6, mid);
+    g.addColorStop(1, bot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, BUF_W, BUF_H);
+  }
+
+  function drawKLSkyline(yBase, fogColor, night = false) {
+    const towers = [
+      { x: 20, w: 34, h: 78 }, { x: 64, w: 28, h: 55 },
+      { x: 102, w: 42, h: 95 }, { x: 156, w: 26, h: 64 },
+      { x: 196, w: 22, h: 128, spire: true }, { x: 228, w: 22, h: 128, spire: true }, // Twin towers nod
+      { x: 266, w: 38, h: 82 }, { x: 318, w: 30, h: 60 },
+      { x: 360, w: 44, h: 92 }, { x: 418, w: 36, h: 70 }
+    ];
+    towers.forEach((b, i) => {
+      ctx.fillStyle = night ? '#151b30' : fogColor;
+      ctx.fillRect(b.x, yBase - b.h, b.w, b.h + 40);
+      if (b.spire) {
+        ctx.fillRect(b.x + b.w / 2 - 2, yBase - b.h - 22, 4, 22);
+      }
+      if (night) {
+        ctx.fillStyle = '#ffd27a';
+        for (let wy = yBase - b.h + 8; wy < yBase - 6; wy += 9) {
+          for (let wx = b.x + 5; wx < b.x + b.w - 6; wx += 7) {
+            if ((wx + wy + i) % 3 === 0) ctx.fillRect(wx, wy, 3, 3);
+          }
+        }
+      }
+    });
+    // Skybridge silhouette
+    ctx.fillStyle = night ? '#242e4d' : fogColor;
+    ctx.fillRect(218, yBase - 62, 10, 5);
+  }
+
+  function renderSceneVisuals(sceneIdx, lineIdx, t, sceneElapsed) {
+    r3d.reset();
+    const s = SCENES[sceneIdx];
+    const line = s.lines[lineIdx] || {};
+    const spk = (line.speaker || '').toUpperCase();
+
+    if (s.id === 'B1') {
+      drawSky('#6f85a6', '#a4b7d1', '#dce4f0');
+      drawKLSkyline(170, '#7c91ad', false);
+
+      // Slow zoom toward Farah on later lines
+      const zCam = 5.4 - Math.min(1.5, sceneElapsed * 0.14);
+      r3d.setCamera(0.4, 2.0, zCam, 0, 1.35, -0.5, 390);
+      // Floor & giant window sill
+      r3d.addBox(0, -0.05, 0, 10, 0.1, 8, '#4a5263');
+      r3d.addBox(0, 0.5, -3.2, 10, 0.12, 0.4, '#363d4d');
+      // Glass table
+      r3d.addBox(0, 0.72, 0.2, 3.8, 0.08, 1.8, '#8ab4cc', 0, false);
+      // Red downward chart screen
+      r3d.addBox(2.3, 1.7, -2.5, 1.9, 1.2, 0.1, '#1d2230', -0.25, true);
+      r3d.addBox(2.3, 1.7, -2.42, 1.7, 1.0, 0.02, '#e8eef5', -0.25, true);
+      // Farah (CEO)
+      r3d.addCharacter({
+        x: -1.1, z: -0.35, rotY: 0.45,
+        role: 'farah_ceo',
+        speaking: spk.includes('FARAH'),
+        armR: spk.includes('FARAH') ? 0.5 : 0.05,
+        t
+      });
+      // Razak sweating
+      r3d.addCharacter({
+        x: 1.0, z: -0.35, rotY: -0.55,
+        role: 'razak',
+        speaking: spk.includes('RAZAK'),
+        armL: 0.8 + Math.sin(t * 6) * 0.15,
+        sweat: true,
+        prop: 'folder',
+        t
+      });
+      r3d.flush(ctx);
+
+      // Red downward chart line overlay
+      ctx.strokeStyle = '#ff3b3b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(312, 95); ctx.lineTo(335, 110); ctx.lineTo(355, 104); ctx.lineTo(385, 134);
+      ctx.stroke();
+
+    } else if (s.id === 'B2') {
+      drawSky('#3f2d21', '#694a30', '#8c6641');
+      r3d.setCamera(-0.4, 1.95, 4.1, 0, 1.2, 0, 380);
+      // Warm tiled kitchen wall & counter
+      r3d.addBox(0, 1.6, -2.0, 8, 3.6, 0.2, '#b88b55');
+      r3d.addBox(0, 0.8, -0.3, 4.6, 0.9, 1.3, '#574231');
+      // Caramel pudding in container
+      r3d.addBox(0.35, 1.32, -0.2, 0.5, 0.22, 0.5, '#e8a230', 0, true);
+      r3d.addBox(0.35, 1.44, -0.2, 0.42, 0.08, 0.42, '#7d3a10', 0, true);
+      // Delivery boxes
+      r3d.addBox(-1.4, 1.42, -0.3, 0.6, 0.36, 0.45, '#c79a63');
+      r3d.addBox(1.5, 1.4, -0.3, 0.45, 0.32, 0.4, '#e6e8ed'); // Thermal printer
+      // Farah in cream bawal + fogged glasses + apron
+      r3d.addCharacter({
+        x: -0.35, z: -0.75, rotY: 0.25,
+        role: 'farah_pudding',
+        fogGlasses: true,
+        speaking: spk.includes('FARAH'),
+        armR: 0.35,
+        t
+      });
+      r3d.flush(ctx);
+
+      // Rising pixel steam
+      ctx.fillStyle = 'rgba(255,245,230,0.45)';
+      for (let i = 0; i < 8; i++) {
+        const sy = 148 - ((t * 28 + i * 21) % 62);
+        const sx = 258 + Math.sin(t * 3 + i) * 14;
+        ctx.fillRect(sx, sy, 6, 6);
+      }
+      // Ignored corporate wire notification popup on right
+      ctx.fillStyle = 'rgba(18,24,38,0.88)';
+      ctx.fillRect(318, 22, 146, 36);
+      ctx.strokeStyle = '#6fe38f';
+      ctx.strokeRect(318, 22, 146, 36);
+      ctx.fillStyle = '#6fe38f';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('BANK: +RM 2,400,000', 325, 36);
+      ctx.fillStyle = '#ccd4e6';
+      ctx.fillText('(Diabaikan)', 325, 50);
+
+    } else if (s.id === 'B3') {
+      drawSky('#0e1428', '#17223f', '#243154');
+      // Rain window on right
+      ctx.fillStyle = '#090d1a';
+      ctx.fillRect(290, 20, 150, 130);
+      ctx.strokeStyle = '#334066';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(290, 20, 150, 130);
+
+      // Retro pixel rain
+      ctx.fillStyle = '#7ea6ff';
+      for (let i = 0; i < 28; i++) {
+        const rx = 294 + ((i * 37 + t * 90) % 140);
+        const ry = 24 + ((i * 29 + t * 190) % 120);
+        ctx.fillRect(rx, ry, 2, 7);
+      }
+
+      const lookCam = lineIdx === 1 ? 0.0 : 0.35;
+      r3d.setCamera(0, 1.85, 3.8, 0, 1.4, -0.5, 410);
+      r3d.addBox(0, 0.78, -0.3, 4.4, 0.85, 1.2, '#3a2d24');
+      r3d.addCharacter({
+        x: -0.25, z: -0.75, rotY: lookCam,
+        role: 'farah_pudding',
+        speaking: spk.includes('FARAH'),
+        t
+      });
+      r3d.flush(ctx);
+
+      // Big phone popup overlay
+      ctx.fillStyle = 'rgba(15,24,46,0.94)';
+      ctx.fillRect(26, 28, 224, 52);
+      ctx.strokeStyle = '#ffbe4f';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(26, 28, 224, 52);
+      ctx.fillStyle = '#ffbe4f';
+      ctx.font = 'bold 10px monospace';
+      ctx.fillText('PESANAN ONLINE BAHARU!', 36, 46);
+      ctx.fillStyle = '#eef4ff';
+      ctx.font = '10px monospace';
+      ctx.fillText('30 Bekas — Aras 18, Menara Suria', 36, 65);
+
+    } else if (s.id === 'B4') {
+      drawSky('#c7d5e8', '#e3ebf5', '#f2f6fb');
+      // Dramatic low angle looking up at Razak
+      r3d.setCamera(-0.4, 0.85, 4.3, 0.1, 1.35, -0.5, 390);
+      r3d.addBox(0, -0.05, 0, 12, 0.1, 10, '#cfd8e4');
+      // Caramel puddle & spilled cups on floor
+      r3d.addBox(-0.35, 0.02, 0.35, 1.15, 0.03, 0.78, '#c97818', 0.2, true);
+      r3d.addBox(-0.55, 0.08, 0.22, 0.18, 0.1, 0.18, '#eef3f8', 0.4, true);
+      r3d.addBox(-0.15, 0.08, 0.46, 0.18, 0.1, 0.18, '#eef3f8', -0.3, true);
+
+      // Two investors behind Razak
+      r3d.addCharacter({ x: 1.5, z: -1.8, rotY: -0.25, role: 'investor', t });
+      r3d.addCharacter({ x: 2.2, z: -1.5, rotY: -0.35, role: 'investor', t });
+      // Farah crouching with jacket & face mask
+      r3d.addCharacter({
+        x: -1.0, z: 0.1, rotY: 0.75,
+        role: 'farah_delivery',
+        crouch: true,
+        speaking: spk.includes('FARAH'),
+        t
+      });
+      // Arrogant Razak pointing
+      r3d.addCharacter({
+        x: 0.65, z: -0.15, rotY: -0.75,
+        role: 'razak',
+        speaking: spk.includes('RAZAK'),
+        armL: 0.9,
+        prop: 'folder',
+        t
+      });
+      r3d.flush(ctx);
+
+    } else if (s.id === 'B5') {
+      drawSky('#4f6484', '#8aa0bf', '#cbd8eb');
+      drawKLSkyline(165, '#687e9e', false);
+      // Third-person PS1 follow-cam behind Razak
+      const walk = Math.min(1.6, sceneElapsed * 0.28);
+      r3d.setCamera(0.2, 2.05, 5.2 - walk * 0.6, 0, 1.35, -1.6, 380);
+      r3d.addBox(0, -0.05, 0, 10, 0.1, 10, '#464e61');
+      r3d.addBox(0, 0.72, -1.2, 3.8, 0.08, 1.6, '#7ba4bf');
+      // Black CEO chair facing AWAY from room
+      r3d.addBox(0, 1.15, -2.2, 0.72, 0.95, 0.2, '#181b24');
+      // Pudding box in front of chair
+      r3d.addBox(0, 0.9, -1.2, 0.5, 0.26, 0.4, '#e5a030', 0, true);
+
+      // Aina placing file
+      r3d.addCharacter({
+        x: -1.15, z: -0.9, rotY: 0.5,
+        role: 'aina',
+        speaking: spk.includes('AINA'),
+        prop: 'folder',
+        t
+      });
+      // Razak walking in from foreground
+      r3d.addCharacter({
+        x: 0.35, z: 2.1 - walk, rotY: Math.PI,
+        role: 'razak',
+        speaking: spk.includes('RAZAK'),
+        prop: 'folder',
+        t
+      });
+      r3d.flush(ctx);
+
+      // Wall clock showing 2:15 PM
+      ctx.fillStyle = '#eef2f8';
+      ctx.beginPath(); ctx.arc(430, 42, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#22283a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(430, 42); ctx.lineTo(442, 42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(430, 42); ctx.lineTo(438, 48); ctx.stroke();
+
+    } else if (s.id === 'B6') {
+      drawSky('#1d2740', '#314266', '#5c7299');
+      drawKLSkyline(168, '#283654', false);
+      const spinAngle = Math.min(Math.PI, sceneElapsed * 2.2);
+      const zoomRazak = lineIdx === 1 ? 1 : 0;
+
+      if (zoomRazak) {
+        // Sudden dramatic zoom-in onto Razak's pale face
+        r3d.setCamera(1.15, 1.72, 1.35, 1.15, 1.65, -0.35, 420);
+      } else {
+        r3d.setCamera(0, 1.85, 4.7, 0, 1.3, -0.8, 390);
+      }
+
+      r3d.addBox(0, -0.05, 0, 10, 0.1, 10, '#363d4f');
+      r3d.addBox(0, 0.72, -0.2, 3.8, 0.08, 1.6, '#6e9ab5');
+      // Caramel pudding sliding across table
+      const px = -0.3 + Math.min(0.6, sceneElapsed * 0.2);
+      r3d.addBox(px, 0.88, -0.2, 0.42, 0.2, 0.36, '#e5a030', 0, true);
+
+      // Chair + Farah spinning 180 deg to reveal exact SAME glasses!
+      r3d.addCharacter({
+        x: -0.95, z: -0.95, rotY: Math.PI - spinAngle + 0.3,
+        role: 'farah_ceo',
+        speaking: spk.includes('FARAH'),
+        t
+      });
+      r3d.addCharacter({
+        x: 1.15, z: -0.35, rotY: zoomRazak ? 0 : -0.6,
+        role: 'razak',
+        speaking: spk.includes('RAZAK'),
+        sweat: true,
+        t
+      });
+      r3d.flush(ctx);
+
+    } else if (s.id === 'B7') {
+      drawSky('#c77c4e', '#e5a96b', '#f5d4a6');
+      drawKLSkyline(170, '#b57b52', false);
+      const pan = Math.sin(sceneElapsed * 0.35) * 1.1;
+      r3d.setCamera(pan, 1.9, 4.9, 0, 1.3, -0.4, 390);
+      r3d.addBox(0, -0.05, 0, 10, 0.1, 10, '#594b42');
+      r3d.addBox(0, 0.72, -0.2, 4.0, 0.08, 1.6, '#a8b7c4');
+      // HR envelope on table
+      r3d.addBox(0.95, 0.8, 0.1, 0.45, 0.05, 0.3, '#f2f4f8', -0.2, true);
+
+      r3d.addCharacter({ x: -1.1, z: -0.65, rotY: 0.4, role: 'farah_ceo', speaking: spk.includes('FARAH'), t });
+      r3d.addCharacter({ x: 1.15, z: -0.55, rotY: -0.45, role: 'razak', crouch: false, armR: -0.2, t });
+      r3d.addCharacter({ x: 0.05, z: -1.05, rotY: 0.05, role: 'aina', prop: 'envelope', t });
+      r3d.addCharacter({
+        x: -2.0, z: -0.2, rotY: 0.65,
+        role: 'investor',
+        speaking: spk.includes('PELABUR'),
+        prop: 'pudding',
+        t
+      });
+      r3d.flush(ctx);
+
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 9px monospace';
+      ctx.fillText('NOTIS SIASATAN HR', 284, 152);
+
+    } else if (s.id === 'B8') {
+      drawSky('#2d1b4e', '#8b3e68', '#eb8d44');
+      drawKLSkyline(180, '#201836', true);
+
+      // Starry pixel night sky
+      ctx.fillStyle = '#fff7d4';
+      for (let i = 0; i < 35; i++) {
+        const sx = (i * 53) % BUF_W;
+        const sy = (i * 19) % 72;
+        if (Math.sin(t * 2 + i) > -0.3) ctx.fillRect(sx, sy, 2, 2);
+      }
+
+      const zOut = 3.6 + sceneElapsed * 0.35;
+      r3d.setCamera(0, 1.85, zOut, 0, 1.35, -0.5, 380);
+      r3d.addBox(0, 0.78, -0.2, 4.2, 0.85, 1.1, '#422c24');
+      r3d.addCharacter({
+        x: 0, z: -0.65, rotY: 0.1,
+        role: 'farah_pudding',
+        speaking: spk.includes('FARAH'),
+        t
+      });
+      r3d.flush(ctx);
+
+      // 5-star review overlay
+      ctx.fillStyle = 'rgba(18,16,32,0.88)';
+      ctx.fillRect(16, 18, 178, 42);
+      ctx.strokeStyle = '#ffcf5c';
+      ctx.strokeRect(16, 18, 178, 42);
+      ctx.fillStyle = '#ffcf5c';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText('★★★★★  5.0 / 5.0', 24, 34);
+      ctx.fillStyle = '#eef1f8';
+      ctx.font = '9px monospace';
+      ctx.fillText('"Penghantar penyabar!"', 24, 50);
+
+    } else if (s.id === 'CREDITS') {
+      ctx.fillStyle = '#05060b';
+      ctx.fillRect(0, 0, BUF_W, BUF_H);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffcf5c';
+      ctx.font = 'bold 24px monospace';
+      ctx.fillText('TAMAT — RAHSIA KARAMEL', BUF_W / 2, 82);
+
+      const scrollY = 185 - sceneElapsed * 24;
+      ctx.font = '12px monospace';
+      ctx.fillStyle = '#dce4f5';
+      const cast = [
+        'Farah — CEO / Penjual Puding',
+        'Encik Razak — Pengarah Projek',
+        'Aina — Pembantu Peribadi',
+        'Pelabur Utama — Peminat Karamel',
+        '',
+        'Gaya Retro 3D 90-an • Audio WebAPI'
+      ];
+      cast.forEach((c, i) => ctx.fillText(c, BUF_W / 2, scrollY + i * 22));
+      ctx.textAlign = 'left';
+
+    } else if (s.id === 'BONUS') {
+      drawSky('#121524', '#1d2236', '#2a2e45');
+      r3d.setCamera(0, 1.78, 2.8, 0, 1.6, -0.5, 420);
+      r3d.addCharacter({
+        x: 0, z: -0.65, rotY: 0,
+        role: 'farah_pudding',
+        speaking: spk.includes('FARAH'),
+        t
+      });
+      r3d.flush(ctx);
+    }
+
+    // Subtle Bayer 4x4 ordered dithering texture overlay
+    if (ditherPattern && s.id !== 'CREDITS') {
+      ctx.fillStyle = ditherPattern;
+      ctx.fillRect(0, 0, BUF_W, BUF_H);
+    }
+  }
+
+  // =========================================================================
+  // 7. STATE MACHINE, TYPEWRITER, TTS & CONTROLS
+  // =========================================================================
+  const ui = {
+    landing: document.getElementById('landingOverlay'),
+    startBtn: document.getElementById('startBtn'),
+    playPauseBtn: document.getElementById('playPauseBtn'),
+    restartBtn: document.getElementById('restartBtn'),
+    prevSceneBtn: document.getElementById('prevSceneBtn'),
+    nextSceneBtn: document.getElementById('nextSceneBtn'),
+    nextLineBtn: document.getElementById('nextLineBtn'),
+    modeBtn: document.getElementById('modeBtn'),
+    audioBtn: document.getElementById('audioBtn'),
+    ttsBtn: document.getElementById('ttsBtn'),
+    crtBtn: document.getElementById('crtBtn'),
+    speedBtn: document.getElementById('speedBtn'),
+    fsBtn: document.getElementById('fsBtn'),
+    crtOverlay: document.getElementById('crtOverlay'),
+    fadeOverlay: document.getElementById('fadeOverlay'),
+    flashOverlay: document.getElementById('flashOverlay'),
+    sceneBadge: document.getElementById('sceneBadge'),
+    sceneMeta: document.getElementById('sceneMeta'),
+    dialogueBox: document.getElementById('dialogueBox'),
+    speakerTag: document.getElementById('speakerTag'),
+    dialogueText: document.getElementById('dialogueText'),
+    advanceArrow: document.getElementById('advanceArrow'),
+    sceneStrip: document.getElementById('sceneStrip'),
+    progressFill: document.getElementById('progressFill'),
+    theater: document.getElementById('theaterRoot')
+  };
+
+  const state = {
+    started: false,
+    playing: false,
+    autoPlay: true,
+    audioOn: true,
+    ttsOn: false,
+    crtOn: true,
+    speed: 1,
+    sceneIdx: 0,
+    lineIdx: 0,
+    charCount: 0,
+    lineTimer: 0,
+    sceneElapsed: 0,
+    flash: 0,
+    globalTime: 0,
+    lastFrame: performance.now(),
+    blipTimer: 0
+  };
+
+  // Build scene pills
+  SCENES.forEach((sc, i) => {
+    const b = document.createElement('button');
+    b.className = 'scene-pill' + (i === 0 ? ' active' : '');
+    b.textContent = sc.label;
+    b.addEventListener('click', () => {
+      audio.unlock();
+      if (!state.started) beginDrama();
+      goToScene(i);
+    });
+    ui.sceneStrip.appendChild(b);
+  });
+
+  function updateStrip() {
+    const pills = ui.sceneStrip.querySelectorAll('.scene-pill');
+    pills.forEach((p, i) => p.classList.toggle('active', i === state.sceneIdx));
+    const sc = SCENES[state.sceneIdx];
+    ui.sceneBadge.textContent = sc.title;
+    ui.sceneMeta.textContent = `${sc.label} • ${sc.meta}`;
+    ui.progressFill.style.width = `${((state.sceneIdx + 1) / SCENES.length) * 100}%`;
+  }
+
+  function speakTTS(text) {
+    if (!state.ttsOn || !('speechSynthesis' in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[\[\]]/g, ''));
+      const voices = window.speechSynthesis.getVoices();
+      const v = voices.find(x => x.lang === 'ms-MY') || voices.find(x => x.lang === 'id-ID') || null;
+      if (v) u.voice = v;
+      u.rate = state.speed;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function loadLine(idx) {
+    const sc = SCENES[state.sceneIdx];
+    state.lineIdx = idx;
+    state.charCount = 0;
+    state.lineTimer = 0;
+
+    if (sc.noDialogueBox || !sc.lines.length) {
+      ui.dialogueBox.classList.remove('visible');
+      return;
+    }
+
+    const line = sc.lines[idx];
+    if (!line) return;
+    ui.dialogueBox.classList.add('visible');
+    ui.speakerTag.textContent = line.speaker;
+    ui.dialogueText.textContent = '';
+    ui.dialogueText.classList.toggle('stage-dir', !!line.stage);
+    ui.advanceArrow.classList.remove('show');
+    if (line.sfx) audio.playSFX(line.sfx);
+    if (!line.stage) speakTTS(line.text);
+  }
+
+  function goToScene(idx) {
+    state.sceneIdx = Math.max(0, Math.min(SCENES.length - 1, idx));
+    state.sceneElapsed = 0;
+    const sc = SCENES[state.sceneIdx];
+    if (sc.flashIn) state.flash = 1.0;
+    updateStrip();
+    audio.startBGM(sc.bgm);
+    loadLine(0);
+  }
+
+  function advanceNext() {
+    const sc = SCENES[state.sceneIdx];
+    if (sc.lines.length && state.lineIdx + 1 < sc.lines.length) {
+      loadLine(state.lineIdx + 1);
+    } else if (state.sceneIdx + 1 < SCENES.length) {
+      goToScene(state.sceneIdx + 1);
+    } else {
+      state.playing = false;
+      ui.playPauseBtn.textContent = 'Main';
+      audio.stopBGM();
+    }
+  }
+
+  function beginDrama() {
+    state.started = true;
+    state.playing = true;
+    ui.landing.classList.add('hidden');
+    ui.playPauseBtn.textContent = 'Jeda';
+    audio.unlock();
+    goToScene(0);
+  }
+
+  // Controls listeners
+  ui.startBtn.addEventListener('click', beginDrama);
+  ui.playPauseBtn.addEventListener('click', () => {
+    audio.unlock();
+    if (!state.started) return beginDrama();
+    state.playing = !state.playing;
+    ui.playPauseBtn.textContent = state.playing ? 'Jeda' : 'Main';
+  });
+  ui.restartBtn.addEventListener('click', () => {
+    audio.unlock();
+    state.playing = true;
+    ui.playPauseBtn.textContent = 'Jeda';
+    goToScene(0);
+  });
+  ui.prevSceneBtn.addEventListener('click', () => { audio.unlock(); goToScene(state.sceneIdx - 1); });
+  ui.nextSceneBtn.addEventListener('click', () => { audio.unlock(); goToScene(state.sceneIdx + 1); });
+  ui.nextLineBtn.addEventListener('click', () => {
+    audio.unlock();
+    const sc = SCENES[state.sceneIdx];
+    const line = sc.lines[state.lineIdx];
+    if (line && state.charCount < line.text.length) {
+      state.charCount = line.text.length;
+      ui.dialogueText.textContent = line.text;
+    } else {
+      advanceNext();
+    }
+  });
+  ui.modeBtn.addEventListener('click', () => {
+    state.autoPlay = !state.autoPlay;
+    ui.modeBtn.textContent = state.autoPlay ? 'Auto-Play' : 'Manual';
+    ui.modeBtn.classList.toggle('active', state.autoPlay);
+  });
+  ui.audioBtn.addEventListener('click', () => {
+    audio.unlock();
+    state.audioOn = !state.audioOn;
+    audio.setEnabled(state.audioOn);
+    ui.audioBtn.classList.toggle('active', state.audioOn);
+  });
+  ui.ttsBtn.addEventListener('click', () => {
+    state.ttsOn = !state.ttsOn;
+    ui.ttsBtn.textContent = state.ttsOn ? 'Suara TTS: ON' : 'Suara TTS: OFF';
+    ui.ttsBtn.classList.toggle('active', state.ttsOn);
+    if (!state.ttsOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+  ui.crtBtn.addEventListener('click', () => {
+    state.crtOn = !state.crtOn;
+    ui.crtOverlay.classList.toggle('on', state.crtOn);
+    ui.crtBtn.textContent = state.crtOn ? 'CRT: ON' : 'CRT: OFF';
+    ui.crtBtn.classList.toggle('active', state.crtOn);
+  });
+  ui.speedBtn.addEventListener('click', () => {
+    state.speed = state.speed === 1 ? 1.5 : 1;
+    ui.speedBtn.textContent = `${state.speed}x`;
+  });
+  ui.fsBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) ui.theater.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  });
+
+  // Main Animation Loop (24fps-feel stepped cadence)
+  function loop(now) {
+    const rawDt = Math.min(0.05, (now - state.lastFrame) / 1000);
+    state.lastFrame = now;
+    const dt = rawDt * state.speed;
+    state.globalTime += dt;
+
+    if (state.playing) {
+      state.sceneElapsed += dt;
+      const sc = SCENES[state.sceneIdx];
+
+      if (sc.noDialogueBox) {
+        if (state.autoPlay && state.sceneElapsed >= (sc.dur || 5)) advanceNext();
+      } else {
+        const line = sc.lines[state.lineIdx];
+        if (line) {
+          if (state.charCount < line.text.length) {
+            state.charCount += dt * 36;
+            const shown = Math.floor(state.charCount);
+            ui.dialogueText.textContent = line.text.slice(0, shown);
+            state.blipTimer += dt;
+            if (!line.stage && state.blipTimer >= 0.065) {
+              state.blipTimer = 0;
+              audio.playVoiceBlip(line.speaker);
+            }
+          } else {
+            ui.dialogueText.textContent = line.text;
+            ui.advanceArrow.classList.add('show');
+            state.lineTimer += dt;
+            if (state.autoPlay && state.lineTimer >= (line.dur || 3.2) * 0.55) {
+              advanceNext();
+            }
+          }
+        }
+      }
+    }
+
+    // Match-cut flash decay
+    if (state.flash > 0) {
+      state.flash = Math.max(0, state.flash - rawDt * 3.2);
+      ui.flashOverlay.style.opacity = state.flash.toFixed(2);
+    }
+
+    // Render 3D scene & live portrait
+    const sc = SCENES[state.sceneIdx];
+    const line = sc.lines[state.lineIdx] || {};
+    const speakingNow = state.playing && !line.stage && state.charCount < (line.text || '').length;
+
+    renderSceneVisuals(state.sceneIdx, state.lineIdx, state.globalTime, state.sceneElapsed);
+    drawPortrait(line.portrait, speakingNow, state.globalTime);
+
+    requestAnimationFrame(loop);
+  }
+
+  updateStrip();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
